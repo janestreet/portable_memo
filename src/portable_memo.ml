@@ -3,18 +3,19 @@ include Portable_memo_intf.Definitions
 module Domain = Basement.Stdlib_shim.Domain
 module Backoff = Basement.Stdlib_shim.Backoff
 
-type%fuelproof ('a, 'b) t =
+type%fuelproof ('a, 'b) t : value mod contended portable =
   | T :
-      'a 'b 'cw.
+      ('a : value mod contended) ('b : value mod contended) ('cw : value mod portable).
       { per_thread_cache :
           ('a Modes.Portable.t, 'b Modes.Portable.t) Hashtbl.t Modes.Portable.t
             Domain.Safe.TLS.key
       ; shared_cache : ('a Modes.Portable.t, 'b Portable_lazy.t, 'cw) Map.t Atomic.t
+        @@ portable
       }
       -> ('a, 'b) t
 
 let create
-  (type k v cw)
+  (type (k : value mod contended) (v : value mod contended) (cw : value mod portable))
   ((module T) : ((k, cw) Comparator_hashable.t[@modality portable]))
   =
   let (module Portable_comparator) =
@@ -70,11 +71,11 @@ let find t key =
 ;;
 
 let ensure_added_to_shared_cache
-  : type a b cw.
+  : type (a : value mod contended) (b : value mod contended) (cw : value mod portable).
     shared_cache:(a Modes.Portable.t, b Portable_lazy.t, cw) Map.t Atomic.t
-    -> key:a
+    -> key:a @ portable
     -> data:b Portable_lazy.t
-    -> b
+    -> b @ portable
   =
   fun ~shared_cache ~key ~data ->
   let[@inline] rec loop backoff =

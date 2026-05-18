@@ -14,8 +14,8 @@ module Definitions = struct
       val comparator : (t, comparator_witness) Comparator.t
     end
 
-    module type%template S = sig
-      type comparator_witness
+    module type%template S = sig @@ portable
+      type comparator_witness : value mod portable
 
       include S with type comparator_witness := comparator_witness
     end
@@ -46,25 +46,34 @@ module type Portable_memo = sig
       Suppose [let memo = general f]. [memo x] is guaranteed to return the same result on
       all domains, and [f] will only be run once. *)
 
-  type ('a, 'b) t
+  type ('a, 'b) t : value mod contended portable
 
-  val find : ('a, 'b) t -> 'a -> 'b option
+  val find : ('a, 'b) t -> 'a @ portable -> 'b option @ portable @@ portable
 
   (** Returns the value mapped to [key] for all domains, which may or may not be [data]
       depending on whether other domains are racing to set [key]. *)
-  val add : ('a, 'b) t -> key:'a -> data:'b -> 'b
+  val add
+    :  ('a, 'b) t
+    -> key:'a @ portable
+    -> data:'b @ portable
+    -> 'b @ portable
+    @@ portable
 
   val create
-    : 'a 'b 'cw.
+    : ('a : value mod contended) ('b : value mod contended) ('cw : value mod portable).
     (('a, 'cw) Comparator_hashable.t[@modality portable]) -> ('a, 'b) t
+    @@ portable
 
-  val to_alist : ('a, 'b) t -> ('a * 'b) list
+  val to_alist : ('a, 'b) t -> ('a * 'b) list @ portable @@ portable
 
   (** A portable version of [Memo]. The provided [f] is called at most once per unique
       argument, even if multiple domains try to force it. *)
   val memo
-    : 'a 'b 'cw.
-    (('a, 'cw) Comparator_hashable.t[@modality portable]) -> ('a -> 'b) -> 'a -> 'b
+    : ('a : value mod contended) ('b : value mod contended) ('cw : value mod portable).
+    (('a, 'cw) Comparator_hashable.t[@modality portable])
+    -> ('a @ portable -> 'b @ portable) @ portable unyielding
+    -> ('a @ portable -> 'b @ portable) @ portable unyielding
+    @@ portable
 
   (** Support using a non-atomic implementation from templatized code. *)
   module Templated : sig
@@ -72,6 +81,6 @@ module type Portable_memo = sig
       let%template memo = memo [@@mode portable]
     end
 
-    val memo : ('a, 'cw) Comparator_hashable.t -> ('a -> 'b) -> 'a -> 'b
+    val memo : ('a, 'cw) Comparator_hashable.t -> ('a -> 'b) -> ('a -> 'b)
   end
 end
