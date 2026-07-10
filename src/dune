@@ -3,4 +3,4 @@
  (public_name portable_memo)
  (libraries core)
  (preprocess
-  (pps ppx_fuelproof ppx_jane -compare-require-explicit-locality)))
+  (pps ppx_jane -compare-require-explicit-locality)))
