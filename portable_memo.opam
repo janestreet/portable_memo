@@ -14,7 +14,6 @@ depends: [
   "ocaml" {>= "5.2.0"}
   "core"
   "expect_test_helpers_core"
-  "ppx_fuelproof"
   "ppx_jane"
   "dune"                     {>= "3.17.0"}
 ]

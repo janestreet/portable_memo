@@ -3,7 +3,7 @@ include Portable_memo_intf.Definitions
 module Domain = Basement.Stdlib_shim.Domain
 module Backoff = Basement.Stdlib_shim.Backoff
 
-type%fuelproof ('a, 'b) t =
+type ('a, 'b) t =
   | T :
       'a 'b 'cw.
       { per_thread_cache :
