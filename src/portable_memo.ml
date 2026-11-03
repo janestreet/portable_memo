@@ -13,20 +13,17 @@ type ('a, 'b) t =
       }
       -> ('a, 'b) t
 
-let create
-  (type k v cw)
-  ((module T) : ((k, cw) Comparator_hashable.t[@modality portable]))
-  =
+let create (type k v cw) ((module T) : (k, cw) Comparator_hashable.t) =
   let (module Portable_comparator) =
-    (Comparator.make [@mode portable])
+    Comparator.make
       ~compare:(fun t1 t2 -> T.compare t1.portable t2.portable)
       ~sexp_of_t:(fun t -> T.sexp_of_t t.portable)
   in
   let per_thread_cache =
     Domain.Safe.TLS.new_key (fun () ->
       { portable =
-          (Hashtbl.create [@mode portable])
-            ((Hashtbl.Hashable.to_key [@mode portable])
+          Hashtbl.create
+            (Hashtbl.Hashable.to_key
                { hash = (fun x -> T.hashable.hash x.portable)
                ; compare = (fun x1 x2 -> T.hashable.compare x1.portable x2.portable)
                ; sexp_of_t = (fun x -> T.hashable.sexp_of_t x.portable)
@@ -35,7 +32,7 @@ let create
   in
   let shared_cache : (k Modes.Portable.t, v Portable_lazy.t, _) Map.t Atomic.t =
     Atomic.make
-      ((Base.Map.empty [@mode portable])
+      (Base.Map.empty
          (module struct
            type t = k Modes.Portable.t
 
@@ -153,8 +150,6 @@ let to_alist (type a b) (T t : (a, b) t) : (a * b) list =
 ;;
 
 module Templated = struct
-  let%template memo = memo [@@mode portable]
-
   let memo (type a cw) ((module C) : (a, cw) Comparator_hashable.t) f =
     Memo.general ~hashable:C.hashable f
   ;;

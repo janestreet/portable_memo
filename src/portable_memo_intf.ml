@@ -6,24 +6,15 @@ module Definitions = struct
       [Comparator_hashable.S [@modality portable]]. *)
 
   module Comparator_hashable = struct
-    module type%template [@mode m = (local, global)] S = sig
-      type t [@@deriving (compare [@mode.explicit m]), sexp_of]
+    module type S = sig
+      type t [@@deriving compare, sexp_of]
       type comparator_witness
 
       val hashable : t Hashtbl.Hashable.t
       val comparator : (t, comparator_witness) Comparator.t
     end
 
-    module type%template S = sig
-      type comparator_witness
-
-      include S with type comparator_witness := comparator_witness
-    end
-    [@@modality portable]
-
-    type%template ('a, 'cw) t =
-      ((module S with type t = 'a and type comparator_witness = 'cw)[@modality p])
-    [@@modality p = (portable, nonportable)]
+    type ('a, 'cw) t = (module S with type t = 'a and type comparator_witness = 'cw)
   end
 end
 
@@ -54,23 +45,16 @@ module type Portable_memo = sig
       depending on whether other domains are racing to set [key]. *)
   val add : ('a, 'b) t -> key:'a -> data:'b -> 'b
 
-  val create
-    : 'a 'b 'cw.
-    (('a, 'cw) Comparator_hashable.t[@modality portable]) -> ('a, 'b) t
-
+  val create : 'a 'b 'cw. ('a, 'cw) Comparator_hashable.t -> ('a, 'b) t
   val to_alist : ('a, 'b) t -> ('a * 'b) list
 
   (** A portable version of [Memo]. The provided [f] is called at most once per unique
       argument, even if multiple domains try to force it. *)
-  val memo
-    : 'a 'b 'cw.
-    (('a, 'cw) Comparator_hashable.t[@modality portable]) -> ('a -> 'b) -> 'a -> 'b
+  val memo : 'a 'b 'cw. ('a, 'cw) Comparator_hashable.t -> ('a -> 'b) -> 'a -> 'b
 
   (** Support using a non-atomic implementation from templatized code. *)
   module Templated : sig
-    include module type of struct
-      let%template memo = memo [@@mode portable]
-    end
+    include module type of struct end
 
     val memo : ('a, 'cw) Comparator_hashable.t -> ('a -> 'b) -> 'a -> 'b
   end
